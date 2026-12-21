@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bạn giỏi tiếng Việt đến đâu? — W4GZ</title>
+<style>
+  :root { --bg:#faf7f2; --ink:#1f1d1a; --muted:#6b655c; --card:#fff; --line:#e6dfd3;
+          --accent:#2f5d50; --ok:#2e7d4f; --okbg:#e6f4ec; --bad:#b3261e; --badbg:#fbe9e7; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height:1.5; }
+  .wrap { max-width:620px; margin:0 auto; padding:32px 20px 48px; }
+  .brand { font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  h1 { font-size:28px; margin:8px 0 8px; line-height:1.2; }
+  p.sub { color:var(--muted); margin:0 0 24px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; }
+  .meta { display:flex; justify-content:space-between; font-size:13px; color:var(--muted); margin-bottom:10px; }
+  .bar { height:4px; background:var(--line); border-radius:4px; overflow:hidden; margin-bottom:18px; }
+  .bar > i { display:block; height:100%; background:var(--accent); width:0; transition:width .3s; }
+  .q { font-size:20px; font-weight:600; margin:0 0 16px; }
+  .opt { display:block; width:100%; text-align:left; font:inherit; font-size:17px; padding:13px 16px; margin:0 0 10px;
+         background:#fff; border:1.5px solid var(--line); border-radius:10px; cursor:pointer; color:var(--ink); }
+  .opt:hover:not(:disabled) { border-color:var(--accent); }
+  .opt:disabled { cursor:default; }
+  .opt.ok { border-color:var(--ok); background:var(--okbg); }
+  .opt.bad { border-color:var(--bad); background:var(--badbg); }
+  .explain { margin-top:6px; padding:12px 14px; border-radius:10px; background:#f4f1ea; font-size:15px; display:none; }
+  .explain b { display:block; margin-bottom:2px; }
+  .btn { margin-top:16px; font:inherit; font-weight:600; padding:12px 22px; border:0; border-radius:10px;
+         background:var(--accent); color:#fff; cursor:pointer; }
+  .btn[hidden] { display:none; }
+  .score { font-size:48px; font-weight:700; margin:4px 0; }
+  .rtitle { font-size:24px; font-weight:700; margin:0 0 8px; }
+  ul.review { padding-left:18px; font-size:15px; color:var(--muted); }
+  footer { margin-top:28px; font-size:13px; color:var(--muted); text-align:center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">Writing for gen Z · W4GZ</div>
+  <h1 id="title"></h1>
+  <p class="sub" id="subtitle"></p>
+  <div class="card" id="app"></div>
+  <footer>Create narratives worth living · <a href="https://www.w4gz.com">w4gz.com</a></footer>
+</div>
+<script src="questions.js"></script>
+<script>
+(function () {
+  const app = document.getElementById("app");
+  document.getElementById("title").textContent = QUIZ.title;
+  document.getElementById("subtitle").textContent = QUIZ.subtitle;
+
+  let i = 0, score = 0, missed = [];
+  const total = QUIZ.questions.length;
+
+  function shuffle(a) { a = a.slice(); for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;" }[c])); }
+
+  function start() {
+    i = 0; score = 0; missed = [];
+    app.innerHTML = `<p>${total} câu, mỗi câu chọn một đáp án. Sau mỗi câu sẽ có giải thích ngắn.</p>
+      <button class="btn" id="go">Bắt đầu</button>`;
+    document.getElementById("go").onclick = show;
+  }
+
+  function show() {
+    const q = QUIZ.questions[i];
+    const opts = q.options.map((text, idx) => ({ text, correct: idx === q.answer }));
+    const order = QUIZ.shuffleOptions ? shuffle(opts) : opts;
+    app.innerHTML = `
+      <div class="meta"><span>${esc(q.part)}</span><span>Câu ${i + 1}/${total}</span></div>
+      <div class="bar"><i style="width:${(i / total) * 100}%"></i></div>
+      <p class="q">${esc(q.prompt)}</p>
+      <div id="opts">${order.map((o, k) => `<button class="opt" data-k="${k}">${esc(o.text)}</button>`).join("")}</div>
+      <div class="explain" id="ex"></div>
+      <button class="btn" id="next" hidden>${i + 1 < total ? "Câu tiếp theo" : "Xem kết quả"}</button>`;
+    const buttons = app.querySelectorAll(".opt");
+    buttons.forEach(b => b.onclick = () => {
+      const picked = order[+b.dataset.k];
+      buttons.forEach((bb, k) => { bb.disabled = true; if (order[k].correct) bb.classList.add("ok"); });
+      if (picked.correct) score++;
+      else { b.classList.add("bad"); missed.push(q.options[q.answer]); }
+      const ex = document.getElementById("ex");
+      ex.innerHTML = `<b>${picked.correct ? "Chính xác!" : "Chưa đúng."}</b>${esc(q.explain)}`;
+      ex.style.display = "block";
+      document.getElementById("next").hidden = false;
+    });
+    document.getElementById("next").onclick = () => { i++; i < total ? show() : result(); };
+  }
+
+  function result() {
+    const r = QUIZ.results.find(r => score >= r.min && score <= r.max) || QUIZ.results[0];
+    app.innerHTML = `
+      <div class="meta"><span>Kết quả</span><span></span></div>
+      <div class="score">${score}/${total}</div>
+      <p class="rtitle">${esc(r.title)}</p>
+      <p>${esc(r.text)}</p>
+      ${missed.length ? `<p><b>Cách viết đúng của những câu bạn chưa đúng:</b></p>
+        <ul class="review">${missed.map(m => `<li>${esc(m)}</li>`).join("")}</ul>` : ""}
+      <button class="btn" id="again">Làm lại</button>`;
+    document.getElementById("again").onclick = start;
+  }
+
+  start();
+})();
+</script>
+</body>
+</html>
