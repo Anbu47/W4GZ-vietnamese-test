@@ -13,7 +13,7 @@ Các câu được chọn theo những nhóm lỗi mà nghiên cứu về chính
 
 ## Bài kiểm tra Đọc & Nghe C2 (`c2/`)
 
-68 câu trắc nghiệm mức tương đương C2: 52 câu Đọc (đọc hiểu, từ vựng, ngữ pháp, dạng bài đọc, ngữ dụng) và 16 câu Nghe, mỗi câu ứng với một năng lực. Phần Nghe dùng giọng đọc tiếng Việt của trình duyệt (Web Speech API). Kết quả cho điểm tổng, điểm Đọc/Nghe riêng và điểm theo từng nhóm.
+68 câu trắc nghiệm mức tương đương C2: 52 câu Đọc (đọc hiểu, từ vựng, ngữ pháp, dạng bài đọc, ngữ dụng) và 16 câu Nghe, mỗi câu ứng với một năng lực. Phần Nghe đang được ẩn (`hideListening: true` trong `c2/questions.js`); âm thanh tiếng Việt tạm thời nằm trong `c2/audio/` (giọng đọc máy, có thể thay bằng ghi âm người thật cùng tên file). Kết quả cho điểm tổng, điểm Đọc/Nghe riêng và điểm theo từng nhóm.
 
 - `c2/index.html` — giao diện
 - `c2/questions.js` — câu hỏi; `options[0]` luôn là đáp án đúng (giao diện tự xáo thứ tự)
