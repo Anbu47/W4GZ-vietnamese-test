@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đọc & Nghe tiếng Việt C2 — W4GZ</title>
+<style>
+  :root { --bg:#faf7f2; --ink:#1f1d1a; --muted:#6b655c; --card:#fff; --line:#e6dfd3;
+          --accent:#2f5d50; --ok:#2e7d4f; --okbg:#e6f4ec; --bad:#b3261e; --badbg:#fbe9e7; --soft:#f4f1ea; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height:1.55; }
+  .wrap { max-width:680px; margin:0 auto; padding:32px 20px 48px; }
+  .brand { font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  h1 { font-size:28px; margin:8px 0; line-height:1.2; }
+  p.sub { color:var(--muted); margin:0 0 24px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; }
+  .meta { display:flex; justify-content:space-between; gap:12px; font-size:13px; color:var(--muted); margin-bottom:10px; }
+  .bar { height:4px; background:var(--line); border-radius:4px; overflow:hidden; margin-bottom:18px; }
+  .bar > i { display:block; height:100%; background:var(--accent); transition:width .3s; }
+  details.passage { background:var(--soft); border-radius:10px; padding:10px 14px; margin-bottom:16px; font-size:15px; }
+  details.passage summary { cursor:pointer; font-weight:600; }
+  details.passage p { margin:8px 0; }
+  .q { font-size:19px; font-weight:600; margin:0 0 16px; }
+  .opt { display:block; width:100%; text-align:left; font:inherit; font-size:16px; padding:12px 16px; margin:0 0 10px;
+         background:#fff; border:1.5px solid var(--line); border-radius:10px; cursor:pointer; color:var(--ink); }
+  .opt:hover:not(:disabled) { border-color:var(--accent); }
+  .opt:disabled { cursor:default; }
+  .opt.ok { border-color:var(--ok); background:var(--okbg); }
+  .opt.bad { border-color:var(--bad); background:var(--badbg); }
+  .explain { margin-top:6px; padding:12px 14px; border-radius:10px; background:var(--soft); font-size:15px; display:none; }
+  .btn { margin-top:14px; font:inherit; font-weight:600; padding:12px 22px; border:0; border-radius:10px;
+         background:var(--accent); color:#fff; cursor:pointer; }
+  .btn.ghost { background:#fff; color:var(--accent); border:1.5px solid var(--accent); margin:0 0 16px; }
+  .btn[hidden] { display:none; }
+  .note { font-size:13px; color:var(--muted); }
+  .score { font-size:46px; font-weight:700; margin:4px 0; }
+  .rtitle { font-size:24px; font-weight:700; margin:0 0 8px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; margin:12px 0; }
+  td { padding:6px 4px; border-bottom:1px solid var(--line); }
+  td:last-child { text-align:right; white-space:nowrap; }
+  tr.head td { font-weight:700; padding-top:14px; }
+  footer { margin-top:28px; font-size:13px; color:var(--muted); text-align:center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">Writing for gen Z · W4GZ</div>
+  <h1 id="title"></h1>
+  <p class="sub" id="subtitle"></p>
+  <div class="card" id="app"></div>
+  <footer>Create narratives worth living · <a href="https://www.w4gz.com">w4gz.com</a></footer>
+</div>
+<script src="questions.js"></script>
+<script>
+(function () {
+  const app = document.getElementById("app");
+  document.getElementById("title").textContent = TEST.title;
+  document.getElementById("subtitle").textContent = TEST.subtitle;
+  const secById = Object.fromEntries(TEST.sections.map(s => [s.id, s]));
+  const order = TEST.sections.map(s => s.id);
+  const qs = TEST.questions.slice().sort((a, b) => order.indexOf(a.sec) - order.indexOf(b.sec));
+  const total = qs.length;
+  let i = 0, answers = [];
+
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;" }[c]));
+  const shuffle = a => { a = a.slice(); for (let k = a.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [a[k], a[j]] = [a[j], a[k]]; } return a; };
+
+  // ---------- Giọng đọc (Web Speech API) ----------
+  const synth = window.speechSynthesis;
+  let viVoices = [];
+  function loadVoices() { if (synth) viVoices = synth.getVoices().filter(v => /^vi/i.test(v.lang)); }
+  if (synth) { loadVoices(); synth.onvoiceschanged = loadVoices; }
+  function play(audio) {
+    if (!synth) return false;
+    synth.cancel();
+    const speakers = [...new Set(audio.map(t => t.speaker).filter(Boolean))];
+    audio.forEach(turn => {
+      const text = (turn.speaker ? turn.speaker + ": " : "") + turn.text;
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "vi-VN"; u.rate = turn.rate || 1;
+      if (viVoices.length) {
+        const idx = turn.speaker ? speakers.indexOf(turn.speaker) : 0;
+        u.voice = viVoices[idx % viVoices.length];
+        if (viVoices.length === 1 && turn.speaker) u.pitch = [1, 0.8, 1.2][idx % 3];
+      }
+      synth.speak(u);
+    });
+    return true;
+  }
+
+  function start() {
+    i = 0; answers = [];
+    const nRead = qs.filter(q => secById[q.sec].skill === "Đọc").length;
+    app.innerHTML = `<p>${total} câu trắc nghiệm: ${nRead} câu Đọc và ${total - nRead} câu Nghe. Mỗi câu chọn một đáp án; sau mỗi câu sẽ có đáp án đúng.</p>
+      <p class="note">Phần Nghe dùng giọng đọc tiếng Việt của trình duyệt — hãy bật âm thanh. ${synth ? "" : "<b>Trình duyệt này không hỗ trợ giọng đọc.</b>"}</p>
+      <button class="btn" id="go">Bắt đầu</button>`;
+    document.getElementById("go").onclick = show;
+  }
+
+  function show() {
+    const q = qs[i], sec = secById[q.sec];
+    const opts = shuffle(q.options.map((text, k) => ({ text, correct: k === 0 })));
+    const passage = sec.passage ? `<details class="passage" open><summary>Bài đọc</summary>${sec.passage.map(p => `<p>${esc(p)}</p>`).join("")}</details>` : "";
+    const audioBtn = q.audio ? `<button class="btn ghost" id="play">▶ Nghe</button>` : "";
+    app.innerHTML = `
+      <div class="meta"><span>${esc(sec.skill)} · ${esc(sec.name)} · ${esc(q.ability)}</span><span>${i + 1}/${total}</span></div>
+      <div class="bar"><i style="width:${(i / total) * 100}%"></i></div>
+      ${passage}${audioBtn}
+      <p class="q">${esc(q.prompt)}</p>
+      <div>${opts.map((o, k) => `<button class="opt" data-k="${k}">${esc(o.text)}</button>`).join("")}</div>
+      <div class="explain" id="ex"></div>
+      <button class="btn" id="next" hidden>${i + 1 < total ? "Câu tiếp theo" : "Xem kết quả"}</button>`;
+    if (q.audio) {
+      const pb = document.getElementById("play");
+      pb.onclick = () => { if (!play(q.audio)) pb.textContent = "Trình duyệt không hỗ trợ giọng đọc"; else pb.textContent = "↻ Nghe lại"; };
+    }
+    const buttons = app.querySelectorAll(".opt");
+    buttons.forEach(b => b.onclick = () => {
+      const picked = opts[+b.dataset.k];
+      buttons.forEach((bb, k) => { bb.disabled = true; if (opts[k].correct) bb.classList.add("ok"); });
+      if (!picked.correct) b.classList.add("bad");
+      answers.push({ q, correct: picked.correct });
+      const ex = document.getElementById("ex");
+      let html = `<b>${picked.correct ? "Chính xác!" : "Chưa đúng."}</b> Đáp án: ${esc(q.options[0])}`;
+      if (q.explain) html += `<br>${esc(q.explain)}`;
+      if (q.audio) html += `<br><span class="note">Lời thoại: ${esc(q.audio.map(t => (t.speaker ? t.speaker + ": " : "") + t.text).join(" "))}</span>`;
+      ex.innerHTML = html; ex.style.display = "block";
+      document.getElementById("next").hidden = false;
+    });
+    document.getElementById("next").onclick = () => { if (synth) synth.cancel(); i++; i < total ? show() : result(); };
+  }
+
+  function tally(filter) { const a = answers.filter(filter); return [a.filter(x => x.correct).length, a.length]; }
+
+  function result() {
+    const [ok] = tally(() => true);
+    const pct = Math.round(ok / total * 100);
+    const lv = TEST.levels.find(l => pct >= l.min);
+    const [rOk, rN] = tally(a => secById[a.q.sec].skill === "Đọc");
+    const [lOk, lN] = tally(a => secById[a.q.sec].skill === "Nghe");
+    const rows = TEST.sections.map(s => { const [o, n] = tally(a => a.q.sec === s.id); return `<tr><td>${esc(s.skill)} · ${esc(s.name)}</td><td>${o}/${n}</td></tr>`; }).join("");
+    app.innerHTML = `
+      <div class="meta"><span>Kết quả</span><span>${pct}%</span></div>
+      <div class="score">${ok}/${total}</div>
+      <p class="rtitle">${esc(lv.title)}</p>
+      <p>${esc(lv.text)}</p>
+      <table>
+        <tr class="head"><td>Kỹ năng</td><td></td></tr>
+        <tr><td>Đọc</td><td>${rOk}/${rN}</td></tr>
+        <tr><td>Nghe</td><td>${lOk}/${lN}</td></tr>
+        <tr class="head"><td>Theo nhóm năng lực</td><td></td></tr>
+        ${rows}
+      </table>
+      <p class="note">${esc(TEST.disclaimer)}</p>
+      <button class="btn" id="again">Làm lại</button>`;
+    document.getElementById("again").onclick = start;
+  }
+
+  start();
+})();
+</script>
+</body>
+</html>
