@@ -41,6 +41,17 @@
   td { padding:6px 4px; border-bottom:1px solid var(--line); }
   td:last-child { text-align:right; white-space:nowrap; }
   tr.head td { font-weight:700; padding-top:14px; }
+  .opt.picked { border-color:var(--accent); background:#eef4f1; }
+  .modes { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin-top:14px; }
+  .mode { text-align:left; font:inherit; padding:16px; border:1.5px solid var(--line); border-radius:12px; background:#fff; cursor:pointer; color:var(--ink); }
+  .mode:hover { border-color:var(--accent); }
+  .mode b { display:block; font-size:17px; margin-bottom:4px; }
+  .mode span { font-size:14px; color:var(--muted); }
+  .rev { border-top:1px solid var(--line); padding:14px 0; font-size:15px; }
+  .rev .rq { font-weight:600; margin:4px 0 6px; }
+  .rev .ok { color:var(--ok); } .rev .bad { color:var(--bad); }
+  .rev .ex { background:var(--soft); border-radius:8px; padding:8px 12px; margin-top:6px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; }
   footer { margin-top:28px; font-size:13px; color:var(--muted); text-align:center; }
 </style>
 </head>
@@ -91,13 +102,18 @@
     return true;
   }
 
+  let mode = "practice";
+
   function start() {
     i = 0; answers = [];
     const nRead = qs.filter(q => secById[q.sec].skill === "Đọc").length;
-    app.innerHTML = `<p>${total} câu trắc nghiệm${total - nRead ? `: ${nRead} câu Đọc và ${total - nRead} câu Nghe` : ""}. Mỗi câu chọn một đáp án; sau mỗi câu sẽ có đáp án đúng.</p>
-      ${total - nRead ? `<p class="note">Phần Nghe có file âm thanh tiếng Việt — hãy bật loa hoặc đeo tai nghe.</p>` : ""}
-      <button class="btn" id="go">Bắt đầu</button>`;
-    document.getElementById("go").onclick = show;
+    app.innerHTML = `<p>${total} câu trắc nghiệm${total - nRead ? `: ${nRead} câu Đọc và ${total - nRead} câu Nghe` : ""}. Chọn cách làm bài:</p>
+      <div class="modes">
+        <button class="mode" data-m="exam"><b>Chế độ Thi</b><span>Không hiện đáp án trong lúc làm. Nộp bài xong mới xem lại từng câu: bạn chọn gì, đáp án đúng và giải thích.</span></button>
+        <button class="mode" data-m="practice"><b>Chế độ Luyện tập</b><span>Chọn xong là thấy ngay đáp án đúng và giải thích của từng câu.</span></button>
+      </div>
+      ${total - nRead ? `<p class="note">Phần Nghe có file âm thanh tiếng Việt — hãy bật loa hoặc đeo tai nghe.</p>` : ""}`;
+    app.querySelectorAll(".mode").forEach(b => b.onclick = () => { mode = b.dataset.m; show(); });
   }
 
   function show() {
@@ -105,14 +121,15 @@
     const opts = shuffle(q.options.map((text, k) => ({ text, correct: k === 0 })));
     const passage = sec.passage ? `<details class="passage" open><summary>Bài đọc</summary>${sec.passage.map(p => `<p>${esc(p)}</p>`).join("")}${sec.source ? `<p class="note">Nguồn: ${esc(sec.source)}${sec.sourceUrl ? ` <a href="${esc(sec.sourceUrl)}">Wikisource</a>` : ""}</p>` : ""}</details>` : "";
     const audioBtn = q.audio ? `<button class="btn ghost" id="play">▶ Nghe</button>` : "";
+    const nextLabel = i + 1 < total ? "Câu tiếp theo" : (mode === "exam" ? "Nộp bài" : "Xem kết quả");
     app.innerHTML = `
-      <div class="meta"><span>${esc(sec.skill)} · ${esc(sec.name)} · ${esc(q.ability)}</span><span>${i + 1}/${total}</span></div>
+      <div class="meta"><span>${mode === "exam" ? "Thi" : "Luyện tập"} · ${esc(sec.skill)} · ${esc(sec.name)} · ${esc(q.ability)}</span><span>${i + 1}/${total}</span></div>
       <div class="bar"><i style="width:${(i / total) * 100}%"></i></div>
       ${passage}${audioBtn}
       <p class="q">${esc(q.prompt).replace(/\n/g, "<br>")}</p>
       <div>${opts.map((o, k) => `<button class="opt" data-k="${k}">${esc(o.text)}</button>`).join("")}</div>
       <div class="explain" id="ex"></div>
-      <button class="btn" id="next" hidden>${i + 1 < total ? "Câu tiếp theo" : "Xem kết quả"}</button>`;
+      <button class="btn" id="next" hidden>${nextLabel}</button>`;
     if (q.audio) {
       const pb = document.getElementById("play");
       const file = "audio/q" + String(TEST.questions.indexOf(q)).padStart(2, "0") + ".mp3";
@@ -124,22 +141,46 @@
       };
     }
     const buttons = app.querySelectorAll(".opt");
+    let picked = null;
     buttons.forEach(b => b.onclick = () => {
-      const picked = opts[+b.dataset.k];
-      buttons.forEach((bb, k) => { bb.disabled = true; if (opts[k].correct) bb.classList.add("ok"); });
-      if (!picked.correct) b.classList.add("bad");
-      answers.push({ q, correct: picked.correct });
-      const ex = document.getElementById("ex");
-      let html = `<b>${picked.correct ? "Chính xác!" : "Chưa đúng."}</b> Đáp án: ${esc(q.options[0])}`;
-      if (q.explain) html += `<br>${esc(q.explain)}`;
-      if (q.audio) html += `<br><span class="note">Lời thoại: ${esc(q.audio.map(t => (t.speaker ? t.speaker + ": " : "") + t.text).join(" "))}</span>`;
-      ex.innerHTML = html; ex.style.display = "block";
+      picked = opts[+b.dataset.k];
+      if (mode === "exam") {
+        buttons.forEach(bb => bb.classList.remove("picked"));
+        b.classList.add("picked");
+      } else {
+        buttons.forEach((bb, k) => { bb.disabled = true; if (opts[k].correct) bb.classList.add("ok"); });
+        if (!picked.correct) b.classList.add("bad");
+        const ex = document.getElementById("ex");
+        let html = `<b>${picked.correct ? "Chính xác!" : "Chưa đúng."}</b> Đáp án: ${esc(q.options[0])}`;
+        if (q.explain) html += `<br>${esc(q.explain)}`;
+        if (q.audio) html += `<br><span class="note">Lời thoại: ${esc(q.audio.map(t => (t.speaker ? t.speaker + ": " : "") + t.text).join(" "))}</span>`;
+        ex.innerHTML = html; ex.style.display = "block";
+      }
       document.getElementById("next").hidden = false;
     });
-    document.getElementById("next").onclick = () => { if (synth) synth.cancel(); if (current) current.pause(); i++; i < total ? show() : result(); };
+    document.getElementById("next").onclick = () => {
+      if (!picked) return;
+      answers.push({ q, picked: picked.text, correct: picked.correct });
+      if (synth) synth.cancel(); if (current) current.pause();
+      i++; i < total ? show() : result();
+    };
   }
 
   function tally(filter) { const a = answers.filter(filter); return [a.filter(x => x.correct).length, a.length]; }
+
+  function review() {
+    return answers.map((a, n) => {
+      const sec = secById[a.q.sec];
+      const shortPrompt = a.q.prompt.length > 220 ? a.q.prompt.split("\n\n").pop() : a.q.prompt;
+      return `<div class="rev">
+        <div class="note">Câu ${n + 1} · ${esc(sec.name)} · ${esc(a.q.ability)}</div>
+        <div class="rq">${esc(shortPrompt)}</div>
+        <div class="${a.correct ? "ok" : "bad"}">${a.correct ? "✓" : "✗"} Bạn chọn: ${esc(a.picked)}</div>
+        ${a.correct ? "" : `<div class="ok">Đáp án đúng: ${esc(a.q.options[0])}</div>`}
+        ${a.q.explain ? `<div class="ex">${esc(a.q.explain)}</div>` : ""}
+      </div>`;
+    }).join("");
+  }
 
   function result() {
     const [ok] = tally(() => true);
@@ -147,9 +188,9 @@
     const lv = TEST.levels.find(l => pct >= l.min);
     const [rOk, rN] = tally(a => secById[a.q.sec].skill === "Đọc");
     const [lOk, lN] = tally(a => secById[a.q.sec].skill === "Nghe");
-    const rows = TEST.sections.map(s => { const [o, n] = tally(a => a.q.sec === s.id); return `<tr><td>${esc(s.skill)} · ${esc(s.name)}</td><td>${o}/${n}</td></tr>`; }).join("");
+    const rows = TEST.sections.map(s => { const [o, n] = tally(a => a.q.sec === s.id); return n ? `<tr><td>${esc(s.skill)} · ${esc(s.name)}</td><td>${o}/${n}</td></tr>` : ""; }).join("");
     app.innerHTML = `
-      <div class="meta"><span>Kết quả</span><span>${pct}%</span></div>
+      <div class="meta"><span>Kết quả · ${mode === "exam" ? "Thi" : "Luyện tập"}</span><span>${pct}%</span></div>
       <div class="score">${ok}/${total}</div>
       <p class="rtitle">${esc(lv.title)}</p>
       <p>${esc(lv.text)}</p>
@@ -161,7 +202,9 @@
         ${rows}
       </table>
       <p class="note">${esc(TEST.disclaimer)}</p>
-      <button class="btn" id="again">Làm lại</button>`;
+      <div class="row"><button class="btn" id="rev">Xem lại đáp án và giải thích</button><button class="btn ghost" id="again" style="margin-top:14px">Làm lại</button></div>
+      <div id="revbox"></div>`;
+    document.getElementById("rev").onclick = () => { document.getElementById("revbox").innerHTML = review(); document.getElementById("rev").hidden = true; };
     document.getElementById("again").onclick = start;
   }
 

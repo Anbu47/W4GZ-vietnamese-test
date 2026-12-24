@@ -26,3 +26,10 @@ Bài đọc chính và các đoạn trích trong phần Dạng bài đọc lấy
 - *Việt Nam phong tục* (1915), chương Ăn trầu và bài Tựa — https://vi.wikisource.org/wiki/Việt_Nam_phong_tục
 
 Giữ nguyên chính tả gốc; chỗ lược bỏ được đánh dấu (…) hoặc […].
+
+### Chế độ làm bài
+
+- **Thi:** không hiện đáp án trong lúc làm; nộp bài xong xem lại từng câu (lựa chọn, đáp án đúng, giải thích).
+- **Luyện tập:** chọn xong là hiện ngay đáp án và giải thích.
+
+Câu hỏi Đọc được sinh từ `c2/build_reading.py` (chạy `python3 c2/build_reading.py c2/questions.js`); có thể sửa thẳng `c2/questions.js` nếu không dùng script.
