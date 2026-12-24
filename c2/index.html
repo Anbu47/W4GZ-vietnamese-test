@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Đọc & Nghe tiếng Việt C2 — W4GZ</title>
-<meta name="claude:search" content="Bài kiểm tra trắc nghiệm đọc hiểu tiếng Việt mức tương đương C2, 52 câu. Người chơi đọc bài nghị luận và trả lời câu hỏi từ vựng, ngữ pháp, ngữ dụng. Giao diện thẻ câu hỏi màu kem, xanh rêu, có giải thích sau mỗi câu và bảng điểm theo kỹ năng.">
+<title>Đọc tiếng Việt C2 — W4GZ</title>
+<meta name="claude:search" content="Bài kiểm tra trắc nghiệm đọc hiểu tiếng Việt mức tương đương C2, 52 câu. Người chơi đọc một chương văn bản gốc đầu thế kỷ 20 của Phan Kế Bính bàn về nguyên lý văn chương, rồi trả lời câu hỏi từ vựng, ngữ pháp, ngữ dụng. Giao diện thẻ câu hỏi màu kem, xanh rêu, có giải thích sau mỗi câu và bảng điểm theo nhóm năng lực.">
 <style>
   :root { --bg:#faf7f2; --ink:#1f1d1a; --muted:#6b655c; --card:#fff; --line:#e6dfd3;
           --accent:#2f5d50; --ok:#2e7d4f; --okbg:#e6f4ec; --bad:#b3261e; --badbg:#fbe9e7; --soft:#f4f1ea; }
@@ -103,13 +103,13 @@
   function show() {
     const q = qs[i], sec = secById[q.sec];
     const opts = shuffle(q.options.map((text, k) => ({ text, correct: k === 0 })));
-    const passage = sec.passage ? `<details class="passage" open><summary>Bài đọc</summary>${sec.passage.map(p => `<p>${esc(p)}</p>`).join("")}</details>` : "";
+    const passage = sec.passage ? `<details class="passage" open><summary>Bài đọc</summary>${sec.passage.map(p => `<p>${esc(p)}</p>`).join("")}${sec.source ? `<p class="note">Nguồn: ${esc(sec.source)}${sec.sourceUrl ? ` <a href="${esc(sec.sourceUrl)}">Wikisource</a>` : ""}</p>` : ""}</details>` : "";
     const audioBtn = q.audio ? `<button class="btn ghost" id="play">▶ Nghe</button>` : "";
     app.innerHTML = `
       <div class="meta"><span>${esc(sec.skill)} · ${esc(sec.name)} · ${esc(q.ability)}</span><span>${i + 1}/${total}</span></div>
       <div class="bar"><i style="width:${(i / total) * 100}%"></i></div>
       ${passage}${audioBtn}
-      <p class="q">${esc(q.prompt)}</p>
+      <p class="q">${esc(q.prompt).replace(/\n/g, "<br>")}</p>
       <div>${opts.map((o, k) => `<button class="opt" data-k="${k}">${esc(o.text)}</button>`).join("")}</div>
       <div class="explain" id="ex"></div>
       <button class="btn" id="next" hidden>${i + 1 < total ? "Câu tiếp theo" : "Xem kết quả"}</button>`;

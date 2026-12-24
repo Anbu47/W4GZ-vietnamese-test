@@ -17,3 +17,12 @@ Các câu được chọn theo những nhóm lỗi mà nghiên cứu về chính
 
 - `c2/index.html` — giao diện
 - `c2/questions.js` — câu hỏi; `options[0]` luôn là đáp án đúng (giao diện tự xáo thứ tự)
+
+### Văn bản gốc
+
+Bài đọc chính và các đoạn trích trong phần Dạng bài đọc lấy nguyên văn từ tác phẩm đã hết bản quyền của Phan Kế Bính (1875–1921), theo Wikisource tiếng Việt:
+
+- *Việt-Hán văn-khảo* (1918), Tiết thứ I “Luận về nguyên-lý văn-chương” — https://vi.wikisource.org/wiki/Việt_Hán_văn_khảo/I
+- *Việt Nam phong tục* (1915), chương Ăn trầu và bài Tựa — https://vi.wikisource.org/wiki/Việt_Nam_phong_tục
+
+Giữ nguyên chính tả gốc; chỗ lược bỏ được đánh dấu (…) hoặc […].
